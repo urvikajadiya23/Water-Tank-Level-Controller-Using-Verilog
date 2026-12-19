@@ -1,50 +1,47 @@
 # Water Tank Level Controller Using Verilog HDL
 
-## Overview
+## 📌 Project Overview
 
-This project implements an automated water tank level controller using Verilog HDL and a finite state machine (FSM).
+An FSM-based automated water tank level controller designed using Verilog HDL. The controller monitors water-level sensor inputs and controls the motor operation accordingly.
 
-The controller monitors water-level sensor inputs and automatically switches the motor ON or OFF according to the water level. It also incorporates dry-run protection and sensor fault handling to prevent unsafe motor operation.
+The design incorporates dry-run protection, invalid sensor combination handling and asynchronous reset.
 
-The project was developed as part of the VLSI Design Using Verilog internship programme at NIELIT.
+This project was developed as part of the **VLSI Design Using Verilog internship programme at NIELIT**.
 
-## Objectives
+## 🎯 Project Objectives
 
-- Design an automated water tank monitoring and motor control system.
-- Implement a finite state machine using Verilog HDL.
-- Prevent tank overflow through high-level sensor monitoring.
+- Design an automated water tank level controller.
+- Implement a two-state Moore Finite State Machine (FSM).
+- Control motor operation based on water-level sensor inputs.
 - Incorporate dry-run protection.
 - Handle invalid sensor combinations.
-- Verify the functionality using a Verilog testbench.
+- Perform functional verification using a Verilog testbench.
 
-## Tools and Technologies
+## 🛠️ Tools and Technologies
 
 - Verilog HDL
 - Xilinx Vivado
+- Register Transfer Level (RTL) Design
 - Finite State Machine (FSM)
-- RTL Design
-- Functional Simulation
-- Testbench-based Verification
+- Behavioral Simulation
+- Functional Verification
 
-## System Architecture
+## 📂 Repository Structure
 
-The controller receives water-level sensor signals, a dry-run protection signal, a clock and a reset input.
+    Water-Tank-Level-Controller-Using-Verilog/
+    │
+    ├── rtl/
+    │   └── Water_Controller.v
+    │
+    ├── testbench/
+    │   └── Water_Controller_tb.v
+    │
+    ├── results/
+    │   └── simulation_waveform.png
+    │
+    └── README.md
 
-Based on these inputs and its current state, the controller determines whether the motor should be switched ON or OFF.
-
-```text
- HIGH ────────┐
-              │
- LOW ─────────┤
-              │    ┌─────────────────────┐
- dry_run ─────┼───►│ Water Tank Level    │
-              │    │ Controller (FSM)    ├───► motor
- clk ─────────┤    │                     │
-              │    └─────────────────────┘
- reset ───────┘
-```
-
-## Input and Output Signals
+## ⚙️ Input and Output Signals
 
 | Signal | Direction | Description |
 |--------|-----------|-------------|
@@ -52,116 +49,141 @@ Based on these inputs and its current state, the controller determines whether t
 | reset | Input | Active-high asynchronous reset |
 | HIGH | Input | Upper water-level sensor |
 | LOW | Input | Lower water-level sensor |
-| dry_run | Input | Active-high dry-run protection signal |
+| dry_run | Input | Dry-run protection signal |
 | motor | Output | Motor control signal |
 
-## Working Principle
+## 🔄 Working Principle
 
-The controller consists of two states:
+The controller operates using two states:
 
-- **MOTOR_ON:** Motor is activated to fill the tank.
-- **MOTOR_OFF:** Motor is deactivated.
+### MOTOR_ON
+- Motor output is HIGH.
+- The motor continues filling the tank until it becomes full.
+- The motor switches OFF if a sensor fault or dry-run condition occurs.
 
-When the tank is empty, the motor is switched ON. It continues operating until the tank becomes full, a sensor fault is detected or the dry-run signal is asserted.
+### MOTOR_OFF
+- Motor output is LOW.
+- The motor remains OFF until the tank becomes empty.
+- The motor switches ON when the tank is empty and dry-run protection is inactive.
 
-The motor remains OFF during reset.
+## 📊 Sensor Logic
 
-### Sensor Logic
-
-| HIGH | LOW | Condition | Controller action |
-|------|-----|-----------|-------------------|
-| 0 | 0 | Tank empty | Motor ON |
+| HIGH | LOW | Tank Condition | Motor Behaviour |
+|------|-----|----------------|-----------------|
+| 0 | 0 | Empty | ON |
 | 0 | 1 | Partially filled | Retain current state |
-| 1 | 0 | Invalid sensor combination | Motor OFF |
-| 1 | 1 | Tank full | Motor OFF |
+| 1 | 0 | Invalid sensor condition | OFF |
+| 1 | 1 | Full | OFF |
+
+*The above conditions assume reset and dry_run are inactive.*
+
+## 🧠 FSM Design
+
+The controller follows a Moore FSM architecture, where the motor output depends on the current state.
+
+| State | Motor Output |
+|-------|--------------|
+| MOTOR_OFF | 0 |
+| MOTOR_ON | 1 |
+
+### State Transition Logic
+
+| Current State | HIGH | LOW | Next State |
+|---------------|------|-----|------------|
+| OFF | 0 | 0 | ON |
+| OFF | 0 | 1 | OFF |
+| OFF | 1 | 0 | OFF |
+| OFF | 1 | 1 | OFF |
+| ON | 0 | 0 | ON |
+| ON | 0 | 1 | ON |
+| ON | 1 | 0 | OFF |
+| ON | 1 | 1 | OFF |
+
+## 🛡️ Protection Mechanisms
 
 ### Dry-Run Protection
+When `dry_run` is asserted, the controller transitions to the MOTOR_OFF state on the next rising clock edge.
 
-When `dry_run` is asserted, the controller transitions to the MOTOR_OFF state on the next rising clock edge, regardless of the water-level sensor inputs.
+### Sensor Fault Handling
+The sensor combination HIGH = 1 and LOW = 0 is considered invalid. The controller switches the motor OFF on the next rising clock edge.
 
-### Reset Behaviour
+### Asynchronous Reset
+When reset is asserted, the controller immediately enters the MOTOR_OFF state.
 
-When `reset` is asserted, the controller immediately transitions to the MOTOR_OFF state.
+## 🧪 Testbench and Functional Verification
 
-## FSM Design
+A Verilog testbench is designed to evaluate the functionality of the controller under different operating conditions.
 
-The design follows a Moore state machine architecture with two states.
+### Simulation Parameters
 
-### State 1: MOTOR_OFF
-
-- Motor output is 0.
-- Transitions to MOTOR_ON when both water-level sensors indicate an empty tank and dry-run protection is inactive.
-
-### State 2: MOTOR_ON
-
-- Motor output is 1.
-- Transitions to MOTOR_OFF when the tank is full, an invalid sensor combination is detected or dry-run protection is asserted.
-
-## Repository Structure
-
-```text
-Water-Tank-Level-Controller-Using-Verilog/
-├── rtl/
-│   └── Water_Controller.v
-├── testbench/
-│   └── Water_Controller_tb.v
-├── results/
-│   └── simulation_waveform.png
-├── docs/
-│   └── state_diagram.png
-└── README.md
-```
-
-## Functional Verification
-
-The Verilog testbench exercises the controller under different water-level and protection conditions.
+| Parameter | Value |
+|-----------|-------|
+| Timescale | 1ns / 1ps |
+| Clock Period | 10 ns |
+| Clock Frequency | 100 MHz |
+| Simulation Type | Behavioral Simulation |
 
 ### Test Scenarios
 
-| Test case | Condition | Expected motor output |
+| Test Case | Condition | Expected Motor Output |
 |-----------|-----------|-----------------------|
-| 1 | Reset asserted | OFF |
-| 2 | Tank empty | ON |
-| 3 | Water reaches lower sensor | ON |
-| 4 | Tank full | OFF |
-| 5 | Water falls below upper sensor | OFF |
-| 6 | Tank empty again | ON |
-| 7 | Dry-run condition | OFF |
-| 8 | Dry-run released with empty tank | ON |
+| TC01 | Reset asserted | OFF |
+| TC02 | Tank empty | ON |
+| TC03 | Water reaches lower sensor | ON |
+| TC04 | Tank full | OFF |
+| TC05 | Water falls below upper sensor | OFF |
+| TC06 | Tank empty again | ON |
+| TC07 | Dry-run condition | OFF |
+| TC08 | Dry-run released with empty tank | ON |
 
-Motor state transitions occur on the rising clock edge, except for asynchronous reset.
+## 💻 RTL Implementation
 
-## Simulation Results
+The RTL design consists of three primary sections:
 
-The testbench uses a clock period of 10 ns and applies different sensor combinations to verify the controller behaviour.
+- **Sequential Logic:** Updates the current state on the rising clock edge and handles asynchronous reset.
+- **Combinational Logic:** Determines the next state based on sensor inputs and the current state.
+- **Output Logic:** Generates the motor control signal based on the current state.
 
-Simulation waveforms can be found in the `results/` directory.
+## 📈 Simulation Results
 
-## Key Design Concepts
+The testbench applies different water-level sensor combinations, reset conditions and dry-run signals to evaluate the motor switching behaviour.
+![Behavioral Simulation](Results/simulation_waveform.png)
 
-- Register Transfer Level (RTL) modelling
-- Finite State Machine (FSM) design
-- Moore state machine architecture
-- Sequential and combinational logic
-- Asynchronous reset
-- Motor control logic
-- Fault handling
-- Functional verification
+## 📚 Learning Outcomes
 
-## Future Improvements
+- RTL design using Verilog HDL.
+- Moore FSM implementation.
+- Sequential and combinational logic design.
+- Testbench development.
+- Functional verification.
+- Asynchronous reset implementation.
+- Fault-handling and protection logic.
 
-- Add self-checking testbench assertions.
-- Include sensor debouncing and synchronisation.
-- Implement configurable water-level thresholds.
-- Add fault indication and alarm outputs.
-- Implement and validate the controller on an FPGA board.
+## 🚀 Future Work
 
-## Acknowledgements
+- Develop a self-checking testbench.
+- Extend verification to invalid sensor combinations.
+- Test reset conditions during motor operation.
+- Incorporate sensor synchronization and debouncing.
+- Perform synthesis and timing analysis.
+- Explore FPGA-based hardware implementation.
 
-Developed as part of the VLSI Design Using Verilog internship programme at NIELIT (National Institute of Electronics and Information Technology).
+## 📌 Project Status
 
-## Author
+- [x] RTL Design
+- [x] FSM Implementation
+- [x] Testbench Development
 
-Urvika Jadiya
+## 🙏 Acknowledgements
 
-ECE Undergraduate | VLSI and Digital Design Enthusiast
+This project was developed as part of the **VLSI Design Using Verilog internship programme at NIELIT**.
+
+## 👩‍💻 Author
+
+**Urvika Jadiya**
+
+B.Tech – Electronics and Communication Engineering
+
+The LNM Institute of Information Technology, Jaipur
+
+**Areas of Interest:** VLSI Design, RTL Development, FPGA and Digital Electronics.
